@@ -18,7 +18,13 @@ workflows:
       - name: Install packages
         script: npm ci
       - name: Add Google key
-        script: echo "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=$EXPO_PUBLIC_GOOGLE_MAPS_API_KEY" > .env
+        script: |
+          if [ -z "$EXPO_PUBLIC_GOOGLE_MAPS_API_KEY" ]; then
+            echo "ERROR: Google Maps API key is missing"
+            exit 1
+          fi
+          printf 'EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=%s\n' "$EXPO_PUBLIC_GOOGLE_MAPS_API_KEY" > .env
+          echo "Google Maps API key configured successfully"
       - name: Create iOS project
         script: npx expo prebuild --platform ios --no-install
       - name: Install CocoaPods
