@@ -48,7 +48,7 @@ src/features/
   download/              Download panel (from map or District→Taluka→Village→Gut)
   account/               Account, Saved plots
   chat/                  Land Assistant (Pro)
-  payment/               plans, paid with Apple In-App Purchase (lib/applePay.ts; backend part: docs/apple-payments.md)
+  payment/               plans + Razorpay checkout in a WebView (UPI app links open the UPI app)
   feedback/              feedback form + rating prompt
   guide/                 "Zoom in to explore" card
 ```
@@ -62,7 +62,7 @@ src/features/
 | Map | MapLibre GL JS in a WebView | MapLibre Native |
 | Compare slider | WebGL scissor on the canvas | a second, basemap-only map over the top part, camera kept in step |
 | Elevation chart | recharts | react-native-svg chart (drag to scrub) |
-| Payment | `capacitor-razorpay` | Apple In-App Purchase (`expo-iap`), required by Apple for plans |
+| Razorpay | `capacitor-razorpay` | Standard Checkout in a WebView |
 | Downloads | browser download | saved to the cache folder, then the Android share sheet (Save to Files / Drive / WhatsApp) |
 | Session | refreshed only at startup | refreshed a minute before expiry, so map tiles keep loading |
 | Analytics / GPS save | URLs are commented out in `analytics.js`, so nothing is sent | not ported (nothing is sent) |

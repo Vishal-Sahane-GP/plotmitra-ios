@@ -7,7 +7,6 @@ import { clearRequestCache } from '@/lib/useCachedRequest';
 import { hydrateKv } from '@/lib/kv';
 import { clearSession, loadSession } from '@/lib/session';
 import { analytics } from '@/lib/analytics';
-import { watchPurchases } from '@/lib/applePay';
 import { clearConsentPending } from '@/lib/consentApi';
 
 type AuthState = {
@@ -103,10 +102,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refreshUser(); });
     return () => sub.remove();
   }, [isLoggedIn, refreshUser]);
-
-  // Purchases that could not be completed earlier, or were approved later by a parent
-  const userId = isLoggedIn ? user?.id : undefined;
-  useEffect(() => (userId ? watchPurchases(userId, refreshUser) : undefined), [userId, refreshUser]);
 
   const completeLogin = useCallback(async (mobile: string, access: string, refresh: string) => {
     await saveTokens(access, refresh);

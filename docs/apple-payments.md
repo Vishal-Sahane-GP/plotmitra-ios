@@ -1,5 +1,7 @@
 # Apple payments: how it works and how to switch it on
 
+> **Not in use:** the app pays with Razorpay again. The app's Apple payment code is in commit `f364593`.
+
 The iPhone app sells the plans with Apple In-App Purchase (non-renewing subscriptions). Apple charges the user, the app
 sends Apple's signed purchase to the backend, and the backend checks it and starts the plan. Until the backend part is
 live and set up, the app charges nobody.

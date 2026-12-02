@@ -22,7 +22,7 @@ export const PRIVACY: LegalDocData = {
       blocks: [
         { kind: 'p', runs: [{ t: 'Phone Number:', bold: true }, { t: ' Collected for OTP-based login and account verification.' }] },
         { kind: 'p', runs: [{ t: 'Location Data:', bold: true }, { t: ' Used to show nearby plots and center map view. Optional.' }] },
-        { kind: 'p', runs: [{ t: 'Transaction Data:', bold: true }, { t: ' Payment information via Apple (iPhone app) or Razorpay (website) for subscription verification.' }] },
+        { kind: 'p', runs: [{ t: 'Transaction Data:', bold: true }, { t: ' Payment information via Razorpay for subscription verification.' }] },
         { kind: 'p', runs: [{ t: 'App Usage Data:', bold: true }, { t: ' Features accessed and search history within app.' }] },
       ],
     },
@@ -40,14 +40,14 @@ export const PRIVACY: LegalDocData = {
       blocks: [
         { kind: 'p', runs: [{ t: 'We do NOT sell your personal data.' }] },
         { kind: 'p', runs: [{ t: 'We share data only with:' }] },
-        { kind: 'ul', items: [[{ t: 'Apple (iPhone app) and Razorpay (website): for payment processing' }], [{ t: 'SMS gateway: for OTP delivery' }], [{ t: 'Google Maps API: for map display' }]] },
+        { kind: 'ul', items: [[{ t: 'Razorpay: for payment processing' }], [{ t: 'SMS gateway: for OTP delivery' }], [{ t: 'Google Maps API: for map display' }]] },
       ],
     },
     {
       id: 'section-5',
       title: '5. Data Storage & Security',
       blocks: [
-        { kind: 'ul', items: [[{ t: 'All data encrypted in transit (HTTPS)' }], [{ t: 'Data stored on secure servers in India' }], [{ t: 'Payment data handled by Apple or Razorpay' }], [{ t: 'We do not store card details' }]] },
+        { kind: 'ul', items: [[{ t: 'All data encrypted in transit (HTTPS)' }], [{ t: 'Data stored on secure servers in India' }], [{ t: 'Payment data handled by Razorpay' }], [{ t: 'We do not store card details' }]] },
       ],
     },
     {

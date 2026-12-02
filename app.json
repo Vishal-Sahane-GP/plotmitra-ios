@@ -44,8 +44,7 @@
           "locationWhenInUsePermission": "PlotMitra uses your location to show where you are on the map."
         }
       ],
-      "expo-document-picker",
-      "expo-iap"
+      "expo-document-picker"
     ],
     "scheme": "plotmitra",
     "experiments": {

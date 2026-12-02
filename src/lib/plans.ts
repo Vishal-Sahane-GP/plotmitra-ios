@@ -5,8 +5,9 @@ export type Plan = {
   id: string;
   plan_id: number;
   name: 'Free' | 'Basic' | 'Pro';
-  /** Product in App Store Connect; its price comes from Apple (lib/applePay.ts) */
-  productId?: string;
+  price: number;            // charged amount incl. GST (₹)
+  priceLabel: string;
+  priceLabel1?: string;
   period: string;
   emoji: string;
   color: string;
@@ -15,6 +16,8 @@ export type Plan = {
   gradient?: [string, string];
   recommended?: boolean;
   disabled?: boolean;
+  purpose?: string;
+  remark?: string;
   isPro?: boolean;
   features: string[];
 };
@@ -41,7 +44,7 @@ const PRO_FEATURES = [
 ];
 
 const FREE: Plan = {
-  id: 'free', plan_id: 1, name: 'Free', period: 'forever',
+  id: 'free', plan_id: 1, name: 'Free', price: 0, priceLabel: '₹0', period: 'forever',
   emoji: '🌱', color: '#6b7280', bgColor: '#f9fafb', disabled: true, features: FREE_FEATURES,
 };
 
@@ -49,27 +52,27 @@ export const PLANS: { monthly: Plan[]; yearly: Plan[] } = {
   monthly: [
     FREE,
     {
-      id: 'basic-monthly', plan_id: 2, name: 'Basic', productId: 'com.plotmitra.app.basic.monthly',
+      id: 'basic-monthly', plan_id: 2, name: 'Basic', price: 352.82, priceLabel: '₹299', priceLabel1: '(excl GST)',
       period: '30 days', emoji: '⚡', color: '#a855f7', bgColor: 'rgba(168,85,247,0.04)', gradient: ['#a855f7', '#ec4899'], recommended: true,
-      features: BASIC_PLAN_FEATURES,
+      purpose: 'Basic Monthly Subscription', remark: 'Basic monthly purchase', features: BASIC_PLAN_FEATURES,
     },
     {
-      id: 'pro-monthly', plan_id: 3, name: 'Pro', productId: 'com.plotmitra.app.pro.monthly',
+      id: 'pro-monthly', plan_id: 3, name: 'Pro', price: 942.82, priceLabel: '₹799', priceLabel1: '(excl GST)',
       period: '30 days', emoji: '👑', color: '#f59e0b', bgColor: 'rgba(245,158,11,0.04)', gradient: ['#f59e0b', '#ef4444'], isPro: true,
-      features: PRO_FEATURES,
+      purpose: 'Pro Monthly Subscription', remark: 'Pro monthly purchase', features: PRO_FEATURES,
     },
   ],
   yearly: [
     FREE,
     {
-      id: 'basic-yearly', plan_id: 4, name: 'Basic', productId: 'com.plotmitra.app.basic.yearly',
+      id: 'basic-yearly', plan_id: 4, name: 'Basic', price: 3528.2, priceLabel: '₹2990', priceLabel1: '(excl GST)',
       period: '365 days', emoji: '⚡', color: '#7c3aed', bgColor: 'rgba(124,58,237,0.05)', gradient: ['#7c3aed', '#db2777'], recommended: true,
-      features: BASIC_PLAN_FEATURES,
+      purpose: 'Basic Yearly Subscription', remark: 'Basic yearly purchase', features: BASIC_PLAN_FEATURES,
     },
     {
-      id: 'pro-yearly', plan_id: 5, name: 'Pro', productId: 'com.plotmitra.app.pro.yearly',
+      id: 'pro-yearly', plan_id: 5, name: 'Pro', price: 9428.2, priceLabel: '₹7990', priceLabel1: '(excl GST)',
       period: '365 days', emoji: '👑', color: '#d97706', bgColor: 'rgba(217,119,6,0.05)', gradient: ['#d97706', '#dc2626'], isPro: true,
-      features: PRO_FEATURES,
+      purpose: 'Pro Yearly Subscription', remark: 'Pro yearly purchase', features: PRO_FEATURES,
     },
   ],
 };
