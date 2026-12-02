@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "PlotMitra",
+    "slug": "plotmitra-ios",
+    "version": "1.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.plotmitra.app",
+      "buildNumber": "4",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      "expo-router",
+      "expo-status-bar",
+      "expo-sharing",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 148,
+          "resizeMode": "contain",
+          "backgroundColor": "#eef5fd"
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PlotMitra uses your location to show where you are on the map."
+        }
+      ],
+      "expo-document-picker"
+    ],
+    "scheme": "plotmitra",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ceb3af83-9286-4945-b551-17999dd5c02f"
+      }
+    },
+    "owner": "plotmitra"
+  }
+}
