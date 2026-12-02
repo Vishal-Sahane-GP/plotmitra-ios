@@ -2,16 +2,14 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Gradient } from '@/components/Gradient';
 import { fonts } from '@/lib/fonts';
-import { api, ApiError } from '@/lib/api';
-import { loadMobile } from '@/lib/storage';
+import { buyPlan, loadPrices, PurchaseMessage, restorePlan, type ApplePrice } from '@/lib/applePay';
 import { isPlanActive, PLANS, type Plan } from '@/lib/plans';
 import { useAuth } from '@/auth/AuthContext';
-import { RazorpayCheckout, type RazorpayOptions } from './RazorpayCheckout';
 import { shadow } from '@/components/ui';
 
-// plotmitrafront PaymentModal.jsx + ProPlanCard.jsx
+// plotmitrafront PaymentModal.jsx + ProPlanCard.jsx, paid with Apple In-App Purchase instead of Razorpay
 
-type Order = { key_id: string; amount: number; currency: string; order_id: string };
+const messageOf = (e: unknown) => (e instanceof PurchaseMessage ? e.message : 'Something went wrong. Please try again.');
 
 export function PaymentModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { user, refreshUser } = useAuth();
@@ -22,64 +20,61 @@ export function PaymentModal({ visible, onClose }: { visible: boolean; onClose: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [checkout, setCheckout] = useState<RazorpayOptions | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [prices, setPrices] = useState<Record<string, ApplePrice> | null>(null); // null while loading
   const active = isPlanActive(user);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (visible) { setSelected(proOf(cycle)); setError(null); setSuccess(false); setLoading(false); } }, [visible]);
+  useEffect(() => { if (visible) { setSelected(proOf(cycle)); setError(null); setNotice(null); setSuccess(false); setLoading(false); } }, [visible]);
+
+  // Apple's prices, in the user's currency; asked again on the next open if it failed
+  const hasPrices = !!prices && Object.keys(prices).length > 0;
+  useEffect(() => {
+    if (!visible || hasPrices) return;
+    let stale = false;
+    loadPrices().catch(() => ({})).then((p) => { if (!stale) setPrices(p); });
+    return () => { stale = true; };
+  }, [visible, hasPrices]);
+  const priceOf = (p: Plan | null | undefined) => (p?.productId ? prices?.[p.productId] : undefined);
 
   const plans = [...PLANS[cycle].filter((p) => p.isPro), ...PLANS[cycle].filter((p) => !p.isPro)].map((p) =>
     p.name === 'Free' || (user?.plan_name === 'Basic' && p.name === 'Basic') ? { ...p, disabled: true } : p);
 
-  const pay = async () => {
-    const plan = selected;
-    if (!plan || plan.disabled) return;
-    setLoading(true); setError(null);
+  const run = async (job: () => Promise<void>) => {
+    setLoading(true); setError(null); setNotice(null);
     try {
-      const order = await api<Order>('/payments/create-order', {
-        body: { plan_id: plan.plan_id, purpose: plan.purpose, remark: plan.remark },
-      });
-      setCheckout({
-        key: order.key_id,
-        amount: order.amount * 100,
-        currency: order.currency,
-        order_id: order.order_id,
-        name: 'PlotMitra',
-        description: `${plan.name} Plan`,
-        theme: { color: plan.color },
-        prefill: { contact: (await loadMobile()) || '' },
-      });
+      await job();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Order creation failed');
-      setLoading(false);
-    }
-  };
-
-  const onResult: Parameters<typeof RazorpayCheckout>[0]['onResult'] = async (r) => {
-    setCheckout(null);
-    if (!r.ok) {
-      setLoading(false);
-      if (!r.cancelled) setError(r.error || 'Payment failed. Please try again.');
-      return;
-    }
-    try {
-      await api('/payments/verify-payment', { body: r.data });
-      setSuccess(true);
-      refreshUser();
-    } catch {
-      setError('Payment verification failed. Contact support.');
+      setError(messageOf(e));
     } finally {
       setLoading(false);
     }
   };
+  const account = () => {
+    if (user) return user.id;
+    refreshUser();
+    throw new PurchaseMessage('Could not load your account. Check your internet and try again.');
+  };
+
+  const pay = () => run(async () => {
+    if (!selected || selected.disabled) return;
+    const result = await buyPlan(selected, account());
+    if (result === 'waiting') setNotice('Waiting for approval. Your plan starts as soon as the purchase is approved.');
+    if (result === 'done') { await refreshUser(); setSuccess(true); }
+  });
+
+  const restore = () => run(async () => {
+    const found = await restorePlan(account());
+    if (found) await refreshUser();
+    setNotice(found ? 'Your purchases are up to date.' : 'No purchase of this account was found.');
+  });
 
   const close = () => { if (!loading || success) onClose(); };
   const showActive = (active && user?.plan_name === 'Pro') || success;
   const activeFeatures = PLANS.monthly.find((p) => p.name === (user?.plan_name === 'Basic' ? 'Basic' : 'Pro'))?.features ?? [];
 
   return (
-    <>
-      <Modal visible={visible && !checkout} transparent animationType="fade" onRequestClose={close}>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
         <View style={s.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={close} />
           {/* iPhone: shadow on this wrapper — the inner view clips its corners, which hides its own shadow */}
@@ -127,18 +122,30 @@ export function PaymentModal({ visible, onClose }: { visible: boolean; onClose: 
                       </Pressable>
                     ))}
                   </View>
-                  {plans.map((p) => <PlanCard key={p.id} plan={p} selected={selected?.id === p.id} yearly={cycle === 'yearly'} onSelect={setSelected} />)}
+                  {plans.map((p) => <PlanCard key={p.id} plan={p} selected={selected?.id === p.id} onSelect={setSelected}
+                    price={p.name === 'Free' ? 'Free' : priceOf(p)?.label ?? (prices ? '–' : '…')}
+                    off={cycle === 'yearly' ? yearlySaving(priceOf(p), priceOf(PLANS.monthly.find((m) => m.name === p.name))) : 0} />)}
                 </ScrollView>
 
                 {!!error && <Text style={s.error}>{error}</Text>}
+                {!!notice && <Text style={s.success}>{notice}</Text>}
+                {prices && !hasPrices && <Text style={s.error}>Plans could not be loaded from the App Store. Please try again later.</Text>}
                 {success && <Text style={s.success}>🎉 Payment successful! Welcome to {selected?.name}!</Text>}
 
                 <View style={{ paddingHorizontal: 16, paddingBottom: 20 }}>
-                  {selected && !selected.disabled && !success && (
+                  {selected && !selected.disabled && !success && !!priceOf(selected) && (
                     <Pressable onPress={pay} disabled={loading} style={({ pressed }) => [s.payBtn, loading && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.97 }] }]}>
                       <Gradient from={selected.gradient?.[0]} to={selected.gradient?.[1]} />
-                      <Text style={s.payText}>{loading ? 'Processing...' : `Pay ${selected.priceLabel} · ${selected.name} Plan`}</Text>
+                      <Text style={s.payText}>{loading ? 'Processing...' : `Pay ${priceOf(selected)?.label} · ${selected.name} Plan`}</Text>
                     </Pressable>
+                  )}
+                  {!success && (
+                    <>
+                      <Text style={s.terms}>One payment for {selected?.period ?? 'the chosen time'}. It does not renew by itself.</Text>
+                      <Pressable onPress={restore} disabled={loading} style={{ paddingVertical: 8 }}>
+                        <Text style={s.restore}>Restore purchases</Text>
+                      </Pressable>
+                    </>
                   )}
                   <Pressable onPress={close} style={{ paddingVertical: 8 }}>
                     <Text style={s.later}>{success ? 'Close' : 'Maybe later'}</Text>
@@ -150,13 +157,16 @@ export function PaymentModal({ visible, onClose }: { visible: boolean; onClose: 
           </View>
         </View>
       </Modal>
-      <RazorpayCheckout options={checkout} onResult={onResult} />
-    </>
   );
 }
 
+/** Percent saved by paying for a year instead of 12 months, from Apple's real prices */
+function yearlySaving(year?: ApplePrice, month?: ApplePrice) {
+  return year?.amount && month?.amount ? Math.round((1 - year.amount / (12 * month.amount)) * 100) : 0;
+}
+
 /** Plan row (web: plan card / ProPlanCard) */
-function PlanCard({ plan, selected, yearly, onSelect }: { plan: Plan; selected: boolean; yearly: boolean; onSelect: (p: Plan) => void }) {
+function PlanCard({ plan, selected, price, off, onSelect }: { plan: Plan; selected: boolean; price: string; off: number; onSelect: (p: Plan) => void }) {
   return (
     <Pressable onPress={() => !plan.disabled && onSelect(plan)}
       style={({ pressed }) => [s.plan, {
@@ -186,11 +196,9 @@ function PlanCard({ plan, selected, yearly, onSelect }: { plan: Plan; selected: 
           </View>
         </View>
         <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
-          <Text style={[s.price, { color: plan.disabled ? '#9ca3af' : plan.color }]}>
-            {plan.priceLabel}{!!plan.priceLabel1 && <Text style={s.priceNote}>{plan.priceLabel1}</Text>}
-          </Text>
+          <Text style={[s.price, { color: plan.disabled ? '#9ca3af' : plan.color }]}>{price}</Text>
           <Text style={s.period}>/{plan.period}</Text>
-          {yearly && <Text style={s.off}>17% OFF</Text>}
+          {off > 0 && <Text style={s.off}>{off}% OFF</Text>}
         </View>
       </View>
     </Pressable>
@@ -243,12 +251,13 @@ const s = StyleSheet.create({
   current: { fontSize: 9, fontFamily: fonts.bold, color: '#6b7280', backgroundColor: '#f3f4f6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   featLine: { fontSize: 10, color: '#6b7280', lineHeight: 15, marginTop: 4, fontFamily: fonts.regular },
   price: { fontSize: 18, fontFamily: fonts.bold },
-  priceNote: { fontSize: 8, color: '#1f2937', fontFamily: fonts.regular },
   period: { fontSize: 10, color: '#9ca3af', fontFamily: fonts.regular },
   off: { marginTop: 4, fontSize: 9, fontFamily: fonts.bold, color: '#16a34a', backgroundColor: '#f0fdf4', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   error: { marginHorizontal: 16, marginBottom: 12, backgroundColor: '#fef2f2', color: '#dc2626', fontSize: 12, padding: 12, borderRadius: 12, overflow: 'hidden', textAlign: 'center', fontFamily: fonts.regular },
   success: { marginHorizontal: 16, marginBottom: 12, backgroundColor: '#f0fdf4', color: '#16a34a', fontSize: 14, padding: 12, borderRadius: 12, overflow: 'hidden', textAlign: 'center', fontFamily: fonts.semibold },
   payBtn: { overflow: 'hidden', borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginBottom: 8, elevation: 6 },
   payText: { fontSize: 16, fontFamily: fonts.bold, color: '#fff' },
+  terms: { fontSize: 11, color: '#9ca3af', textAlign: 'center', fontFamily: fonts.regular },
+  restore: { fontSize: 13, color: '#7c3aed', textAlign: 'center', fontFamily: fonts.semibold },
   later: { fontSize: 14, color: '#9ca3af', textAlign: 'center', fontFamily: fonts.regular },
 });

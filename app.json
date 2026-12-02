@@ -2,14 +2,14 @@
   "expo": {
     "name": "PlotMitra",
     "slug": "plotmitra-ios",
-    "version": "1.1",
+    "version": "1.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.plotmitra.app",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -44,7 +44,8 @@
           "locationWhenInUsePermission": "PlotMitra uses your location to show where you are on the map."
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "expo-iap"
     ],
     "scheme": "plotmitra",
     "experiments": {

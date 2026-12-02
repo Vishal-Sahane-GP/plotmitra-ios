@@ -195,13 +195,13 @@ const centerOf = (pts: [number, number][]): [number, number] => {
 
 function ToolsView({ active }: { active: boolean }) {
   const m = useMapState();
-  const [tab, setTab] = useState<'kml' | 'draw'>('kml');
+  const [tab, setTab] = useState<'kml' | 'draw'>('draw');
   // KML
   const [kml, setKml] = useState<{ name: string; features: KmlFeature[] } | null>(null);
   const [kmlInfo, setKmlInfo] = useState<ParcelInfo | null>(null);
   const [kmlError, setKmlError] = useState<string | null>(null);
   // Draw
-  const [mode, setMode] = useState<DrawMode>(null);
+  const [mode, setMode] = useState<DrawMode>('point');
   const [pts, setPts] = useState<[number, number][]>([]);
   const [shape, setShape] = useState<{ type: Exclude<DrawMode, null>; pts: [number, number][] } | null>(null);
   const [drawInfo, setDrawInfo] = useState<ParcelInfo | null>(null);
@@ -217,9 +217,9 @@ function ToolsView({ active }: { active: boolean }) {
     return p?.gut ? parcelInfo(p) : null;
   };
 
-  // Clean up the map when the sheet closes
+  // Opens on Draw on Map with the point tool ready; cleans up the map when the sheet closes
   useEffect(() => {
-    if (active) return;
+    if (active) { setTab('draw'); setMode('point'); return; }
     setMode(null); setPts([]); setShape(null); setDrawInfo(null);
     setKml(null); setKmlInfo(null);
     m.setOverlay('draw', null); m.setOverlay('kml', null);
@@ -316,7 +316,7 @@ function ToolsView({ active }: { active: boolean }) {
     <>
       {/* web: ProKMLPanel tab switch — grey track, white active tab with purple text */}
       <View style={s.tabs}>
-        {([['kml', '📂 Upload KML'], ['draw', '🗺️ Draw on Map']] as const).map(([id, label]) => (
+        {([['draw', '🗺️ Draw on Map'], ['kml', '📂 Upload KML']] as const).map(([id, label]) => (
           <Pressable key={id} onPress={() => { setTab(id); if (id === 'draw' && !mode && !shape) startMode('point'); if (id === 'kml') startMode(null); }}
             style={[s.tab, tab === id && s.tabOn]}>
             <Text style={[s.tabText, tab === id && { color: '#a21caf' }]}>{label}</Text>
